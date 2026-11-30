@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ASD URL Checker</title>
+    <meta name="description" content="AhnLab 클라우드 URL 평판 조회">
+    <style>
+        :root {
+            --bg: #f6f7f9;
+            --surface: #ffffff;
+            --border: #e2e5ea;
+            --text: #16181d;
+            --muted: #636b78;
+            --accent: #2f5bea;
+            --accent-text: #ffffff;
+            --mono-bg: #f0f2f5;
+
+            --safe: #0f7b4b;
+            --safe-bg: #e6f5ee;
+            --danger: #c0262d;
+            --danger-bg: #fdecec;
+            --warn: #9a5b00;
+            --warn-bg: #fdf3e2;
+            --unknown: #4b5563;
+            --unknown-bg: #eef0f3;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #101216;
+                --surface: #171a20;
+                --border: #2a2f38;
+                --text: #e8eaee;
+                --muted: #9aa3b2;
+                --accent: #6d8bff;
+                --accent-text: #0c0e12;
+                --mono-bg: #1e222a;
+
+                --safe: #4fd39a;
+                --safe-bg: #12291f;
+                --danger: #ff7b80;
+                --danger-bg: #331619;
+                --warn: #f3b552;
+                --warn-bg: #2f2410;
+                --unknown: #b7bfcc;
+                --unknown-bg: #22262e;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", "Noto Sans KR", sans-serif;
+        }
+
+        main {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 48px 16px 64px;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 26px;
+            letter-spacing: -0.02em;
+        }
+
+        .lead {
+            margin: 0 0 28px;
+            color: var(--muted);
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            font: inherit;
+        }
+
+        input[type="text"]:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: -1px;
+        }
+
+        button {
+            padding: 0 20px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--accent);
+            color: var(--accent-text);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        details.advanced {
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        details.advanced summary {
+            cursor: pointer;
+        }
+
+        details.advanced input {
+            margin-top: 8px;
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 14px;
+        }
+
+        .card {
+            margin-top: 24px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--surface);
+        }
+
+        .verdict {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .badge {
+            flex: none;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .lv-safe .badge { color: var(--safe); background: var(--safe-bg); }
+        .lv-danger .badge { color: var(--danger); background: var(--danger-bg); }
+        .lv-warn .badge { color: var(--warn); background: var(--warn-bg); }
+        .lv-unknown .badge { color: var(--unknown); background: var(--unknown-bg); }
+
+        .lv-safe { border-left: 4px solid var(--safe); }
+        .lv-danger { border-left: 4px solid var(--danger); }
+        .lv-warn { border-left: 4px solid var(--warn); }
+        .lv-unknown { border-left: 4px solid var(--unknown); }
+
+        .verdict-host {
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .verdict-note {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .error {
+            color: var(--danger);
+            background: var(--danger-bg);
+            border-color: transparent;
+        }
+
+        h2 {
+            margin: 22px 0 10px;
+            font-size: 14px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+        }
+
+        th,
+        td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        td.num {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 18px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        footer {
+            margin-top: 40px;
+            color: var(--muted);
+            font-size: 12.5px;
+        }
+
+        @media (max-width: 520px) {
+            main {
+                padding-top: 28px;
+            }
+
+            form {
+                flex-direction: column;
+            }
+
+            button {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>ASD URL Checker</h1>
+    <p class="lead">AhnLab 클라우드 URL 평판 DB에서 도메인의 판정 결과를 조회합니다.</p>
+
+    <form id="form" autocomplete="off">
+        <input id="url" type="text" placeholder="https://www.example.com/path 또는 example.com" required autofocus>
+        <button id="submit" type="submit">조회</button>
+    </form>
+
+    <details class="advanced">
+        <summary>고급: Domain 직접 지정</summary>
+        <input id="domain" type="text" placeholder="비워 두면 자동 (예: naver.com, naver.co.kr)">
+    </details>
+
+    <div id="out"></div>
+</main>
+
+<script>
+    const form = document.getElementById("form");
+    const urlInput = document.getElementById("url");
+    const domainInput = document.getElementById("domain");
+    const submit = document.getElementById("submit");
+    const out = document.getElementById("out");
+
+    const LEVELS = {
+        safe: "안전",
+        danger: "위험",
+        warn: "주의",
+        unknown: "정보 없음",
+    };
+
+    function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+
+        for (const [k, v] of Object.entries(attrs)) {
+            if (k === "class") {
+                node.className = v;
+            } else {
+                node.setAttribute(k, v);
+            }
+        }
+
+        for (const c of children) {
+            node.append(c);
+        }
+
+        return node;
+    }
+
+    function levelOf(result) {
+        if (result === 2) return "danger";
+        if (result === 8 || result === 7 || result === 11 || result === 12) return "warn";
+        if (result === 1) return "safe";
+        return "unknown";
+    }
+
+    /** FullDomain에 판정이 있으면 그것을, 없으면(0·4) Domain 판정을 대표값으로 쓴다. */
+    function pickVerdict(data) {
+        const undecided = (r) => r === 0 || r === 4;
+
+        if (!undecided(data.fullDomain.result)) {
+            return { record: data.fullDomain, host: data.query.fullDomain, scope: "FullDomain" };
+        }
+
+        if (!undecided(data.domain.result)) {
+            return { record: data.domain, host: data.query.domain, scope: "Domain" };
+        }
+
+        return { record: data.fullDomain, host: data.query.fullDomain, scope: "FullDomain" };
+    }
+
+    function formatTime(sec) {
+        return sec ? new Date(sec * 1000).toLocaleString("ko-KR") : "-";
+    }
+
+    function formatTtl(sec) {
+        if (sec >= 86400) return `${(sec / 86400).toFixed(1)}일`;
+        if (sec >= 3600) return `${(sec / 3600).toFixed(1)}시간`;
+        return `${sec}초`;
+    }
+
+    function renderError(message) {
+        out.replaceChildren(el("div", { class: "card error" }, message));
+    }
+
+    function renderResult(data) {
+        const v = pickVerdict(data);
+        const level = levelOf(v.record.result);
+        const maliciousPaths = data.paths.filter((p) => p.result === 2).length;
+
+        const notes = [`${v.scope} 판정: ${v.record.result} · ${v.record.resultName}`];
+
+        if (maliciousPaths > 0) {
+            notes.push(`이 도메인 아래 악성으로 등록된 경로 ${maliciousPaths}개`);
+        }
+
+        if (!data.hashOk) {
+            notes.push("⚠ 응답 무결성(SHA-256) 불일치");
+        }
+
+        const verdictCard = el(
+            "div",
+            { class: `card lv-${level}` },
+            el(
+                "div",
+                { class: "verdict" },
+                el("span", { class: "badge" }, LEVELS[level]),
+                el(
+                    "div",
+                    {},
+                    el("div", { class: "verdict-host" }, v.host),
+                    el("div", { class: "verdict-note" }, notes.join(" · ")),
+                ),
+            ),
+        );
+
+        const recordRow = (name, host, r) => el(
+            "tr",
+            {},
+            el("td", {}, name),
+            el("td", {}, host),
+            el("td", {}, `${r.result} · ${r.resultName}`),
+            el("td", { class: "num" }, String(r.pcCount)),
+            el("td", { class: "num" }, String(r.allow)),
+            el("td", { class: "num" }, String(r.block)),
+            el("td", {}, formatTime(r.ctime)),
+            el("td", { class: "num" }, r.urlSeq),
+        );
+
+        const detailCard = el(
+            "div",
+            { class: "card" },
+            el(
+                "div",
+                { class: "meta" },
+                el("span", {}, `TTL ${formatTtl(data.ttl)}`),
+                el("span", {}, `무결성 ${data.hashOk ? "일치" : "불일치"}`),
+                el("span", {}, `조회 ${new Date(data.queriedAt).toLocaleString("ko-KR")}${data.cached ? " (캐시)" : ""}`),
+            ),
+            el("h2", {}, "레코드"),
+            el(
+                "div",
+                { class: "table-wrap" },
+                el(
+                    "table",
+                    {},
+                    el(
+                        "thead",
+                        {},
+                        el(
+                            "tr",
+                            {},
+                            ...["구분", "호스트", "Result", "PC 수", "Allow", "Block", "CTime", "UrlSeq"].map((h) => el("th", {}, h)),
+                        ),
+                    ),
+                    el(
+                        "tbody",
+                        {},
+                        recordRow("Domain", data.query.domain, data.domain),
+                        recordRow("FullDomain", data.query.fullDomain, data.fullDomain),
+                    ),
+                ),
+            ),
+        );
+
+        if (data.paths.length > 0) {
+            detailCard.append(
+                el("h2", {}, `경로 항목 (${data.paths.length})`),
+                el(
+                    "div",
+                    { class: "table-wrap" },
+                    el(
+                        "table",
+                        {},
+                        el("thead", {}, el("tr", {}, ...["CRC64", "UrlSeq", "Result"].map((h) => el("th", {}, h)))),
+                        el(
+                            "tbody",
+                            {},
+                            ...data.paths.map((p) => el(
+                                "tr",
+                                {},
+                                el("td", {}, p.crc64),
+                                el("td", { class: "num" }, p.urlSeq),
+                                el("td", {}, `${p.result} · ${p.resultName}`),
+                            )),
+                        ),
+                    ),
+                ),
+            );
+        }
+
+        out.replaceChildren(verdictCard, detailCard);
+    }
+
+    async function check(url, domain) {
+        const params = new URLSearchParams({ url });
+
+        if (domain) {
+            params.set("domain", domain);
+        }
+
+        submit.disabled = true;
+        submit.textContent = "조회 중…";
+
+        try {
+            const res = await fetch(`/api/check?${params}`);
+            const data = await res.json();
+
+            if (!data.ok) {
+                renderError(data.error ?? `HTTP ${res.status}`);
+                return;
+            }
+
+            renderResult(data);
+        } catch (err) {
+            renderError(`요청 실패: ${err.message}`);
+        } finally {
+            submit.disabled = false;
+            submit.textContent = "조회";
+        }
+    }
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const url = urlInput.value.trim();
+        const domain = domainInput.value.trim();
+
+        const qs = new URLSearchParams({ url });
+
+        if (domain) {
+            qs.set("domain", domain);
+        }
+
+        history.replaceState(null, "", `?${qs}`);
+        check(url, domain);
+    });
+
+    // ?url=… 로 들어오면 바로 조회
+    const initial = new URLSearchParams(location.search);
+
+    if (initial.get("url")) {
+        urlInput.value = initial.get("url");
+        domainInput.value = initial.get("domain") ?? "";
+        check(urlInput.value, domainInput.value);
+    }
+</script>
+</body>
+</html>
